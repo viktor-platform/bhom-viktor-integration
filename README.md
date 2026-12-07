@@ -54,13 +54,21 @@ Revit through pyRevit or the BHoM Revit adapter (`bhom_revit_push`).
 
 Checks clashes and clearances in the open Revit model through the VIKTOR Revit worker and pyRevit (no gateway).
 
-![Revit clash agent](agents/revit-clash/assets/clash-3d.png)
+![Revit clash agent next to the Revit model](agents/revit-clash/assets/demo-revit-clash.png)
+
+![Revit clash agent 3D clash view](agents/revit-clash/assets/clash-3d.png)
+
+![Revit clash agent results table](agents/revit-clash/assets/clash-results.png)
 
 ### [EPD matching agent](agents/epd-matching)
 
 Matches Revit materials to BHoM EPDs for approval and runs the LCA through the Revit and LCA gateways.
 
-![EPD matching agent](agents/epd-matching/assets/agent-chat.png)
+![Revit LCA agent: EPD proposals and embodied carbon chart next to the Revit model](agents/epd-matching/assets/demo-revit-lca.png)
+
+![EPD matching agent chat](agents/epd-matching/assets/agent-chat.png)
+
+![EPD proposals](agents/epd-matching/assets/epd-proposals.png)
 
 ## Templates
 
