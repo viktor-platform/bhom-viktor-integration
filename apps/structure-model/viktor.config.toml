@@ -1,0 +1,7 @@
+app_type = "simple"
+python_version = "3.13"
+registered_name = "bhom-structure-model"
+
+worker_integrations = [
+    "revit",
+]

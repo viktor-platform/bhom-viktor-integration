@@ -1,0 +1,57 @@
+{
+ "about": "Acceptable EPDs for the Snowdon Towers demo materials. A proposal passes when its EPD name matches 'accept' and not 'reject'. Several EPDs can be right; the rules say which product it must be, not which dataset. Copied from bhom-epd-matching/eval/gold_demo.json, with raw/primary steel rejected and a general concrete accepted when Revit gives no class. Manufacturer or recycled-content aluminium is rejected (Revit names no manufacturer).",
+ "materials": {
+  "Concrete C28/35 in-situ": {
+   "accept": "28/35"
+  },
+  "Concrete C32/40 in-situ": {
+   "accept": "32/40"
+  },
+  "Concrete C40/50 in-situ": {
+   "accept": "40/50"
+  },
+  "Precast concrete plank": {
+   "accept": "(?i)pre-?cast|prefab|floor plates for floor systems|hollow.?core"
+  },
+  "CLT panel": {
+   "accept": "(?i)\\bCLT\\b|cross.?lamin"
+  },
+  "Stone wool insulation": {
+   "accept": "(?i)stone ?wool|rock ?wool|mineral wool"
+  },
+  "Clay brick masonry": {
+   "accept": "(?i)clay.*brick|brick.*clay"
+  },
+  "Structural steel S355": {
+   "accept": "(?i)steel.*section|hot.?rolled|structural steel",
+   "reject": "(?i)hollow|bar\\b|rebar|sheet|unprocessed|primary|raw"
+  },
+  "Concrete, Cast-in-Place gray": {
+   "accept": "(?i)in-?situ concrete|ready.?mix|cast.?in.?place|concrete.*(general|average)",
+   "reject": "(?i)PAV|paving"
+  },
+  "Gypsum plasterboard": {
+   "accept": "(?i)plasterboard|gypsum board|wallboard"
+  },
+  "Cement floor screed": {
+   "accept": "(?i)screed"
+  },
+  "Steel open-web joist": {
+   "accept": "(?i)joist"
+  },
+  "Composite metal deck": {
+   "accept": "(?i)deck"
+  },
+  "Glulam GL28h": {
+   "accept": "(?i)glulam|glued.?laminated"
+  },
+  "Steel": {
+   "accept": "(?i)steel.*section|hot.?rolled|structural steel",
+   "reject": "(?i)hollow|bar\\b|rebar|sheet|unprocessed|primary|raw"
+  },
+  "Aluminium extrusion 6063": {
+   "accept": "(?i)alumin(i)?um.*extru",
+   "reject": "(?i)hydro|scrap|recycled|\b\\d+R\b"
+  }
+ }
+}

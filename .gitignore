@@ -227,5 +227,12 @@ __marimo__/
 # .NET build outputs and local Revit gateway runs
 **/bin/
 **/obj/
-viktor-bhom-revit-connector-sample/gateway/publish/
-viktor-bhom-material-template-mapping/gateway/publish/
+gateways/publish/
+gateways/artifacts/
+
+# Local agent state and published gateway binaries
+.claude/
+.pi/
+**/publish/
+**/artifacts/
+*.zip

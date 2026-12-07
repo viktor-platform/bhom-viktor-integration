@@ -1,0 +1,69 @@
+# Generic Worker configuration for all BHoM gateways.
+# Merge the 'executables' you installed into the worker's config.yaml and restart the worker.
+# Each app selects its gateway with the executable key (bhom_revit, bhom_material_lookup, bhom_lca).
+executables:
+  # revit: gateways/worker/revit/
+  bhom_revit:
+    path: 'C:\Services\BHoMRevitGateway\BHoMRevitGateway.exe'
+    arguments:
+      - 'pull'
+      - '--request'
+      - 'revit-pull-request.json'
+      - '--metadata'
+      - 'revit-metadata.json'
+      - '--elements'
+      - 'revit-elements.bhom.json'
+      - '--takeoff'
+      - 'takeoff.bhom.json'
+      - '--events'
+      - 'revit-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+
+  bhom_revit_push:
+    # same exe as bhom_revit: builds BHoM bars/panels/levels and pushes them (apps/structure-model)
+    path: 'C:\Services\BHoMRevitGateway\BHoMRevitGateway.exe'
+    arguments:
+      - 'push'
+      - '--request'
+      - 'revit-push-request.json'
+      - '--result'
+      - 'revit-push-result.json'
+      - '--events'
+      - 'revit-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+
+  # material-lookup: gateways/worker/material-lookup/
+  bhom_material_lookup:
+    # gateways\worker\material-lookup\install-gateway.ps1 installs the gateway at this path.
+    path: 'C:\Services\BHoMMaterialLookupGateway\BHoMMaterialLookupGateway.exe'
+    arguments:
+      - 'query'
+      - '--request'
+      - 'lookup-request.json'
+      - '--output'
+      - 'lookup-result.json'
+      - '--events'
+      - 'lookup-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+
+
+  # lca: gateways/worker/lca/
+  bhom_lca:
+    path: 'C:\Services\BHoMLcaGateway\BHoMLcaGateway.exe'
+    arguments:
+      - 'run'
+      - '--request'
+      - 'analysis-request.json'
+      - '--output'
+      - 'analysis-result.json'
+      - '--raw-output'
+      - 'bhom-results.json'
+      - '--events'
+      - 'analysis-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+# The Revit gateway needs one job at a time (one Revit session); raise this only without bhom_revit.
+maxParallelProcesses: 1

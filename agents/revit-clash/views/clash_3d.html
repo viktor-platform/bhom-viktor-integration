@@ -1,0 +1,306 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Clash 3D</title>
+<style>
+  :root { --a: #f59e0b; --b: #3b82f6; --o: #e11d48; --c: #cbd5e1; --ink: #111827; --muted: #94a3b8;
+          --glass: rgba(255,255,255,.62); --edge: rgba(255,255,255,.9); --hair: rgba(15,23,42,.06);
+          --shadow: 0 8px 32px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 12.5px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+               color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; letter-spacing: .005em; }
+  #app { position: relative; height: 100%; overflow: hidden; }
+  #canvas { position: absolute; inset: 0; }
+  /* frosted white panels floating over a full-bleed scene */
+  .glass { position: absolute; background: var(--glass); backdrop-filter: blur(18px) saturate(1.4);
+           -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--edge);
+           border-radius: 14px; box-shadow: var(--shadow); z-index: 2; }
+  #list { top: 14px; left: 14px; bottom: 14px; width: 232px; overflow-y: auto; padding: 6px; }
+  #list h2 { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+             margin: 0; padding: 10px 10px 8px; }
+  .item { padding: 9px 10px; border-radius: 10px; cursor: pointer; transition: background .15s; }
+  .item + .item { margin-top: 2px; }
+  .item:hover { background: rgba(255,255,255,.7); }
+  .item.on { background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.06), inset 2px 0 0 var(--o); }
+  .item .t { font-weight: 500; }
+  .item .t b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .item .s { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tools { top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
+  #tools button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer;
+                  font: inherit; color: var(--muted); transition: background .15s, color .15s; }
+  #tools button:hover { color: var(--ink); }
+  #tools button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+  #legend { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; padding: 7px 14px;
+            border-radius: 999px; color: #475569; font-size: 11.5px; white-space: nowrap; }
+  .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  #info { top: 14px; right: 14px; width: 280px; max-height: calc(100% - 28px); overflow-y: auto; padding: 14px 16px; }
+  #app.nodetails #info { display: none; }
+  @media (max-width: 820px) {
+    #list { width: 180px; }
+    #info { width: min(250px, 45%); }
+    #legend { display: none; }
+  }
+  #info h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; letter-spacing: -.01em; }
+  .el { border-top: 1px solid var(--hair); padding: 10px 0 4px; margin-top: 8px; }
+  .el .hd { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+            margin-bottom: 4px; display: flex; align-items: center; }
+  .kv { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 2px 8px; font-size: 12px; }
+  .kv span { overflow-wrap: anywhere; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: rgba(15,23,42,.1); border-radius: 3px; }
+  [hidden] { display: none !important; }
+  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted);
+           text-align: center; padding: 20px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="canvas"></div>
+  <div id="list" class="glass"><h2 id="listTitle">Clashes</h2></div>
+  <div id="tools" class="glass">
+    <button id="fit">Fit</button>
+    <button id="ctx" class="on">Nearby</button>
+    <button id="xray" class="on">X-ray</button>
+    <button id="solo">Overlap</button>
+    <button id="details" class="on">Details</button>
+  </div>
+  <div id="legend" class="glass">
+    <span><i class="sw" style="background:var(--a)"></i>Element A</span>
+    <span><i class="sw" style="background:var(--b)"></i>Element B</span>
+    <span><i class="sw" style="background:var(--o)"></i>Overlap</span>
+    <span><i class="sw" style="background:#94a3b8"></i>Nearby</span>
+  </div>
+  <div id="info" class="glass"></div>
+  <div id="empty" hidden>No clash geometry yet.<br>Ask the agent to "show the top clashes in 3D".</div>
+</div>
+<script id="payload" type="application/json">__DATA__</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const data = JSON.parse(document.getElementById("payload").textContent);
+const clashes = data.clashes || [];
+const COLORS = { a: 0xf59e0b, b: 0x3b82f6, overlap: 0xe11d48, context: 0xe2e8f0 };
+
+const stage = document.getElementById("canvas");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 500);
+camera.up.set(0, 0, 1);                      // Revit is Z-up; coordinates in metres around the clash point
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdbe3ee, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(3, -4, 6);
+scene.add(sun);
+const grid = new THREE.GridHelper(12, 24, 0xe2e8f0, 0xf1f5f9);   // faint floor grid under the clash
+grid.rotation.x = Math.PI / 2;
+scene.add(grid);
+
+let group = null, state = { ctx: true, xray: true, solo: false }, current = 0;
+const pickable = [];
+
+function geometryOf(mesh) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(mesh.v, 3));
+  g.setIndex(mesh.f);
+  g.computeVertexNormals();
+  return g;
+}
+
+function material(role) {
+  const transparent = role === "context" || (role !== "overlap" && state.xray);
+  return new THREE.MeshStandardMaterial({
+    color: COLORS[role], roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide,
+    transparent, opacity: role === "context" ? 0.35 : (transparent ? 0.42 : 1), depthWrite: !transparent,
+    flatShading: true,
+  });
+}
+
+function addMesh(mesh, role, info) {
+  if (!mesh || !mesh.f || mesh.f.length === 0) return null;
+  const g = geometryOf(mesh);
+  const m = new THREE.Mesh(g, material(role));
+  m.userData = { role, info };
+  if (role !== "context") m.renderOrder = role === "overlap" ? 3 : 2;
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25),
+    new THREE.LineBasicMaterial({ color: role === "context" ? 0xcbd5e1 : COLORS[role], transparent: true,
+                                  opacity: role === "context" ? 0.55 : 0.9 }));
+  m.add(edges);
+  group.add(m);
+  pickable.push(m);
+  return m;
+}
+
+function dispose() {
+  if (!group) return;
+  group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  scene.remove(group);
+  pickable.length = 0;
+}
+
+function build(index) {
+  dispose();
+  group = new THREE.Group();
+  scene.add(group);
+  const c = clashes[index];
+  for (const e of c.elements) {
+    if (state.solo && e.role !== "a" && e.role !== "b") continue;
+    if (e.role === "context" && !state.ctx) continue;
+    const m = addMesh(e.mesh, e.role, e);
+    if (m && state.solo) m.visible = false;      // overlap-only: keep A/B for picking but hide them
+  }
+  addMesh(c.overlap_mesh, "overlap", { role: "overlap", volume_cm3: c.volume_cm3 });
+  renderInfo(c, null);
+}
+
+function fit(index) {
+  const c = clashes[index];
+  // frame A, B and the overlap, but only the part within 2.5 m of the clash point (ducts can be very long)
+  const box = new THREE.Box3().expandByPoint(new THREE.Vector3(0, 0, 0));
+  const meshes = [c.overlap_mesh, ...c.elements.filter(e => e.role === "a" || e.role === "b").map(e => e.mesh)];
+  for (const m of meshes) {
+    if (!m || !m.v) continue;
+    for (let i = 0; i < m.v.length; i += 3) {
+      const p = new THREE.Vector3(m.v[i], m.v[i + 1], m.v[i + 2]);
+      if (p.length() <= 2.5) box.expandByPoint(p);
+    }
+  }
+  const size = Math.max(box.getSize(new THREE.Vector3()).length(), 1.0);
+  const center = box.getCenter(new THREE.Vector3()).lerp(new THREE.Vector3(0, 0, 0), 0.5);
+  const dist = size * 1.1;
+  camera.position.copy(center).add(new THREE.Vector3(dist * 0.7, -dist, dist * 0.6));
+  controls.target.copy(center);
+  controls.update();
+}
+
+function kv(rows) {
+  const d = document.createElement("div");
+  d.className = "kv";
+  for (const [k, v] of rows) {
+    if (v === undefined || v === null || v === "") continue;
+    const a = document.createElement("span"); a.textContent = k;
+    const b = document.createElement("span"); b.textContent = String(v);
+    d.append(a, b);
+  }
+  return d;
+}
+
+function elementBlock(e, title, color) {
+  const d = document.createElement("div");
+  d.className = "el";
+  const h = document.createElement("div");
+  h.className = "hd";
+  if (color) { const dot = document.createElement("i"); dot.className = "sw"; dot.style.background = color; h.append(dot); }
+  h.append(title);
+  d.append(h, kv([["Id", e.id], ["Category", e.category], ["Family", e.family], ["Type", e.type],
+                  ["Level", e.level], ["System", e.system], ["Class", e.system_type], ["Size", e.size],
+                  ["Mark", e.mark], ["Comments", e.comments], ["Distance", e.distance_m != null ? e.distance_m + " m" : ""]]));
+  return d;
+}
+
+function renderInfo(c, picked) {
+  const info = document.getElementById("info");
+  info.replaceChildren();
+  const h = document.createElement("h3");
+  h.textContent = `Clash ${c.a} × ${c.b}`;
+  info.append(h, kv([["Overlap", c.volume_cm3 + " cm³"], ["Point (m)", c.origin_m.join(", ")],
+                     ["Nearby", c.nearby_count + " elements"]]));
+  const byRole = r => c.elements.find(e => e.role === r);
+  if (picked && picked.role === "context") info.append(elementBlock(picked, "Selected · nearby", "#94a3b8"));
+  info.append(elementBlock(byRole("a"), "Element A", "var(--a)"), elementBlock(byRole("b"), "Element B", "var(--b)"));
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  document.getElementById("listTitle").textContent = `${clashes.length} clash${clashes.length === 1 ? "" : "es"}`;
+
+  clashes.forEach((c, i) => {
+    const a = c.elements.find(e => e.role === "a"), b = c.elements.find(e => e.role === "b");
+    const d = document.createElement("div");
+    d.className = "item" + (i === current ? " on" : "");
+    const t = document.createElement("div"); t.className = "t";
+    const v = document.createElement("b"); v.textContent = `${c.volume_cm3} cm³`;
+    t.append(v, ` · ${a.category} × ${b.category}`);
+    const s = document.createElement("div"); s.className = "s";
+    s.textContent = `${a.id} ${a.type} × ${b.id} ${b.type}`;
+    s.title = s.textContent;
+    d.append(t, s);
+    d.onclick = () => select(i);
+    list.append(d);
+  });
+}
+
+function select(i) {
+  current = i;
+  document.querySelectorAll(".item").forEach((n, k) => n.classList.toggle("on", k === i));
+  build(i);
+  fit(i);
+}
+
+function toggle(id, key) {
+  const b = document.getElementById(id);
+  b.onclick = () => { state[key] = !state[key]; b.classList.toggle("on", state[key]); build(current); };
+}
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;   // ignore orbit drags
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(pickable.filter(m => m.visible), false)[0];
+  renderInfo(clashes[current], hit ? hit.object.userData.info : null);
+});
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = "100%";
+  renderer.domElement.style.height = "100%";
+  camera.aspect = w / h;
+  // the panels cover the sides of the scene: centre the camera on the free space between them
+  const vis = el => el && !el.hidden && getComputedStyle(el).display !== "none" ? el.getBoundingClientRect() : null;
+  const L = vis(document.getElementById("list")), R = vis(document.getElementById("info"));
+  const shift = ((L ? L.right : 0) - (R ? w - R.left : 0)) / 2;
+  camera.setViewOffset(w, h, -shift, 0, w, h);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+if (!clashes.length) {
+  document.getElementById("empty").hidden = false;
+  document.getElementById("tools").hidden = true;
+  document.getElementById("info").hidden = true;
+  document.getElementById("list").hidden = true;
+  document.getElementById("legend").hidden = true;
+} else {
+  renderList();
+  toggle("ctx", "ctx"); toggle("xray", "xray"); toggle("solo", "solo");
+  document.getElementById("fit").onclick = () => fit(current);
+  const details = document.getElementById("details");
+  details.onclick = () => {
+    const app = document.getElementById("app");
+    app.classList.toggle("nodetails");
+    details.classList.toggle("on", !app.classList.contains("nodetails"));
+    resize();
+  };
+  select(0);
+}
+resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
