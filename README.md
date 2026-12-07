@@ -48,6 +48,8 @@ Consume mapped material data and calculate embodied carbon through BHoM LCA.
 The Grasshopper BHoM test building as a parametric VIKTOR app: Three.js view, volume take-off, and generation in
 Revit through pyRevit or the BHoM Revit adapter (`bhom_revit_push`).
 
+![VIKTOR structure model](apps/structure-model/assets/app.png)
+
 ## Agents
 
 ### [Revit clash agent](agents/revit-clash)
