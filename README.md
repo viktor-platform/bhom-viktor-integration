@@ -2,10 +2,24 @@
 
 VIKTOR apps and agents that use BHoM on the user's Windows machine, plus the BHoM gateways they call.
 
+## What's in this repo
+
+| Part | What it is | Folder |
+|---|---|---|
+| **Revit clash agent** | Chat agent that checks clashes and clearances in the open Revit model | [`agents/revit-clash`](agents/revit-clash) |
+| **EPD matching agent** | Chat agent that matches Revit materials to BHoM EPDs and runs the LCA | [`agents/epd-matching`](agents/epd-matching) |
+| **Revit connector** | App: BHoM model, geometry and material takeoff from Revit | [`apps/revit-connector`](apps/revit-connector) |
+| **Material template mapping** | App: match takeoff materials to BHoM Library_Engine EPD datasets | [`apps/material-mapping`](apps/material-mapping) |
+| **LCA** | App: embodied carbon through BHoM LCA | [`apps/lca`](apps/lca) |
+| **Structure model** | App: parametric test building with volume take-off, generated in Revit | [`apps/structure-model`](apps/structure-model) |
+| **Gateways** | Windows exes (Revit, material lookup, LCA) that the agents and apps call through the VIKTOR Generic Worker | [`gateways`](gateways/README.md) |
+| **Templates** | Smallest Revit app, to copy for a new app | [`templates/revit-app`](templates/revit-app) |
+| **Archive** | Deprecated workflow agent, kept for reference | [`archive`](archive) |
+
 ```
 gateways/    Windows side: BHoM*Gateway.exe command-line programs, their JSON contract and Generic Worker setup
-apps/        VIKTOR apps with a form, each calling a gateway
 agents/      VIKTOR chat agents
+apps/        VIKTOR apps with a form, each calling a gateway
 templates/   starting points for new apps
 archive/     deprecated work, kept for reference
 ```
@@ -20,6 +34,28 @@ results, so it works on its own or through the VIKTOR Generic Worker.
 | `BHoMRevitGateway.exe` | `bhom_revit` | pulls a read-only model snapshot and material takeoff from Revit |
 | `BHoMMaterialLookupGateway.exe` | `bhom_material_lookup` | searches the installed BHoM EPD datasets |
 | `BHoMLcaGateway.exe` | `bhom_lca` | runs the BHoM life-cycle assessment |
+
+## Agents
+
+### [Revit clash agent](agents/revit-clash)
+
+Checks clashes and clearances in the open Revit model through the VIKTOR Revit worker and pyRevit (no gateway).
+
+![Revit clash agent next to the Revit model](agents/revit-clash/assets/demo-revit-clash.png)
+
+![Revit clash agent 3D clash view](agents/revit-clash/assets/clash-3d.png)
+
+![Revit clash agent results table](agents/revit-clash/assets/clash-results.png)
+
+### [EPD matching agent](agents/epd-matching)
+
+Matches Revit materials to BHoM EPDs for approval and runs the LCA through the Revit and LCA gateways.
+
+![Revit LCA agent: EPD proposals and embodied carbon chart next to the Revit model](agents/epd-matching/assets/demo-revit-lca.png)
+
+![EPD matching agent chat](agents/epd-matching/assets/agent-chat.png)
+
+![EPD proposals](agents/epd-matching/assets/epd-proposals.png)
 
 ## Apps
 
@@ -49,28 +85,6 @@ The Grasshopper BHoM test building as a parametric VIKTOR app: Three.js view, vo
 Revit through pyRevit or the BHoM Revit adapter (`bhom_revit_push`).
 
 ![VIKTOR structure model](apps/structure-model/assets/app.png)
-
-## Agents
-
-### [Revit clash agent](agents/revit-clash)
-
-Checks clashes and clearances in the open Revit model through the VIKTOR Revit worker and pyRevit (no gateway).
-
-![Revit clash agent next to the Revit model](agents/revit-clash/assets/demo-revit-clash.png)
-
-![Revit clash agent 3D clash view](agents/revit-clash/assets/clash-3d.png)
-
-![Revit clash agent results table](agents/revit-clash/assets/clash-results.png)
-
-### [EPD matching agent](agents/epd-matching)
-
-Matches Revit materials to BHoM EPDs for approval and runs the LCA through the Revit and LCA gateways.
-
-![Revit LCA agent: EPD proposals and embodied carbon chart next to the Revit model](agents/epd-matching/assets/demo-revit-lca.png)
-
-![EPD matching agent chat](agents/epd-matching/assets/agent-chat.png)
-
-![EPD proposals](agents/epd-matching/assets/epd-proposals.png)
 
 ## Templates
 
