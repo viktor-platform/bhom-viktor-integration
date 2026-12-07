@@ -37,9 +37,75 @@ irm https://raw.githubusercontent.com/viktor-platform/bhom-viktor-integration/ma
 .\install-release.ps1      # downloads the release, verifies SHA-256, unzips to C:\Services, runs diagnose
 ```
 
-Then merge the `executables:` block of `C:\Services\worker-config.example.yaml` into the Generic Worker's
-`config.yaml` and restart the worker in VIKTOR Desktop. Options: `-Version 1.0.0`, `-Gateway Lca` (or `Revit`,
-`MaterialLookup`), `-ZipDirectory <folder>` for zips you downloaded by hand.
+Then add the gateways to the Generic Worker's `config.yaml` (keep any entries already there) and restart the worker in
+VIKTOR Desktop. The install script saves the full config as `C:\Services\worker-config.example.yaml`.
+
+<details>
+<summary>Or copy the worker config from here</summary>
+
+```yaml
+executables:
+  bhom_revit:
+    path: 'C:\Services\BHoMRevitGateway\BHoMRevitGateway.exe'
+    arguments:
+      - 'pull'
+      - '--request'
+      - 'revit-pull-request.json'
+      - '--metadata'
+      - 'revit-metadata.json'
+      - '--elements'
+      - 'revit-elements.bhom.json'
+      - '--takeoff'
+      - 'takeoff.bhom.json'
+      - '--events'
+      - 'revit-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+  bhom_revit_push:
+    path: 'C:\Services\BHoMRevitGateway\BHoMRevitGateway.exe'
+    arguments:
+      - 'push'
+      - '--request'
+      - 'revit-push-request.json'
+      - '--result'
+      - 'revit-push-result.json'
+      - '--events'
+      - 'revit-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+  bhom_material_lookup:
+    path: 'C:\Services\BHoMMaterialLookupGateway\BHoMMaterialLookupGateway.exe'
+    arguments:
+      - 'query'
+      - '--request'
+      - 'lookup-request.json'
+      - '--output'
+      - 'lookup-result.json'
+      - '--events'
+      - 'lookup-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+  bhom_lca:
+    path: 'C:\Services\BHoMLcaGateway\BHoMLcaGateway.exe'
+    arguments:
+      - 'run'
+      - '--request'
+      - 'analysis-request.json'
+      - '--output'
+      - 'analysis-result.json'
+      - '--raw-output'
+      - 'bhom-results.json'
+      - '--events'
+      - 'analysis-events.json'
+      - '--runtime-manifest'
+      - 'runtime-manifest.json'
+maxParallelProcesses: 1
+```
+
+</details>
+
+Options for `install-release.ps1`: `-Version 1.0.0`, `-Gateway Lca` (or `Revit`, `MaterialLookup`),
+`-ZipDirectory <folder>` for zips you downloaded by hand.
 
 ## Gateways
 
