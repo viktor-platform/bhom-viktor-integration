@@ -1,0 +1,7 @@
+.venv/
+.env
+__pycache__/
+harness.py
+*.png
+.last_failed_llm_input.json
+venv/

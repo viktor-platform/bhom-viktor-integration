@@ -1,0 +1,7 @@
+app_type = "simple"
+python_version = "3.12"
+registered_name = "revit-clash-agent"
+
+worker_integrations = [
+    "revit",
+]

@@ -1,39 +1,83 @@
-# BHoM + VIKTOR integration samples
+# BHoM + VIKTOR integration
 
-This repository contains three VIKTOR apps forming a Revit extraction -> material/EPD mapping -> LCA workflow.
+VIKTOR apps and agents that use BHoM on the user's Windows machine, plus the BHoM gateways they call.
+
+```
+gateways/    Windows side: BHoM*Gateway.exe command-line programs, their JSON contract and Generic Worker setup
+apps/        VIKTOR apps with a form, each calling a gateway
+agents/      VIKTOR chat agents
+templates/   starting points for new apps
+archive/     deprecated work, kept for reference
+```
+
+## Gateways
+
+[`gateways/`](gateways/README.md) holds one C# solution with three exes. Each reads a JSON request and writes JSON
+results, so it works on its own or through the VIKTOR Generic Worker.
+
+| Exe | Worker key | Does |
+|---|---|---|
+| `BHoMRevitGateway.exe` | `bhom_revit` | pulls a read-only model snapshot and material takeoff from Revit |
+| `BHoMMaterialLookupGateway.exe` | `bhom_material_lookup` | searches the installed BHoM EPD datasets |
+| `BHoMLcaGateway.exe` | `bhom_lca` | runs the BHoM life-cycle assessment |
 
 ## Apps
 
-### [VIKTOR BHoM Revit connector](viktor-bhom-revit-connector-sample)
+The three apps form a Revit extraction -> material/EPD mapping -> LCA workflow.
 
-Extract a BHoM model, geometry, and material takeoff from Revit.
+### [Revit connector](apps/revit-connector)
 
-![VIKTOR BHoM Revit connector](viktor-bhom-revit-connector-sample/assets/app.png)
+Extract a BHoM model, geometry and material takeoff from Revit.
 
-### [VIKTOR BHoM material template mapping](viktor-bhom-material-template-mapping)
+![VIKTOR BHoM Revit connector](apps/revit-connector/assets/app.png)
+
+### [Material template mapping](apps/material-mapping)
 
 Match takeoff materials to installed BHoM Library_Engine datasets and export reusable templates.
 
-![VIKTOR BHoM material template mapping](viktor-bhom-material-template-mapping/assets/library-engine.png)
+![VIKTOR BHoM material template mapping](apps/material-mapping/assets/library-engine.png)
 
-### [VIKTOR BHoM LCA](viktor-bhom-lca-service-starter)
+### [LCA](apps/lca)
 
 Consume mapped material data and calculate embodied carbon through BHoM LCA.
 
-![VIKTOR BHoM LCA](viktor-bhom-lca-service-starter/assets/thumbnail.png)
+![VIKTOR BHoM LCA](apps/lca/assets/thumbnail.png)
+
+### [Structure model](apps/structure-model)
+
+The Grasshopper BHoM test building as a parametric VIKTOR app: Three.js view, volume take-off, and generation in
+Revit through pyRevit or the BHoM Revit adapter (`bhom_revit_push`).
+
+## Agents
+
+### [Revit clash agent](agents/revit-clash)
+
+Checks clashes and clearances in the open Revit model through the VIKTOR Revit worker and pyRevit (no gateway).
+
+![Revit clash agent](agents/revit-clash/assets/clash-3d.png)
+
+### [EPD matching agent](agents/epd-matching)
+
+Matches Revit materials to BHoM EPDs for approval and runs the LCA through the Revit and LCA gateways.
+
+![EPD matching agent](agents/epd-matching/assets/agent-chat.png)
+
+## Templates
+
+- [Revit app](templates/revit-app): the smallest app on the Revit gateway. Copy it to start a new app.
 
 ## VIKTOR Desktop and workers
 
 VIKTOR Desktop provides the secure connection between cloud apps and Windows executables/BHoM installations.
+Install and start the Generic Worker on the Windows machine.
 
-Install and start the required Generic Worker on the Windows machine.
+![VIKTOR Desktop worker](apps/revit-connector/assets/viktor-worker.png)
 
-![VIKTOR Desktop worker](viktor-bhom-revit-connector-sample/assets/viktor-worker.png)
+Build and install the gateways with `gateways\scripts\build-all.ps1` and `gateways\worker\install-all.ps1`, then
+merge the keys you need from [`gateways/worker/config.example.yaml`](gateways/worker/config.example.yaml) into the
+worker's `config.yaml`, preserving existing executable entries. Restart the worker after saving.
 
-Each sample includes a YAML snippet that must be merged into that worker installation's `config.yaml`, preserving existing executable entries. Restart the worker after saving.
+## Archive
 
-- [VIKTOR BHoM Revit connector worker configuration](viktor-bhom-revit-connector-sample/worker/config.example.yaml)
-- [VIKTOR BHoM material template mapping worker configuration](viktor-bhom-material-template-mapping/worker/config.example.yaml)
-- [VIKTOR BHoM LCA worker configuration](viktor-bhom-lca-service-starter/worker/config.example.yaml)
-
-Confirm executable paths match the local installation before starting the worker.
+[`archive/revit-lca-workflow-agent`](archive/revit-lca-workflow-agent) is the deprecated agent that chained the
+three apps through workflow nodes.

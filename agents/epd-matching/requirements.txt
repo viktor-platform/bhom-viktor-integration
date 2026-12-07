@@ -1,0 +1,7 @@
+viktor==14.36.1
+openai==3.63.0
+openai-agents==0.26.2
+jsonschema>=4.23,<5
+langfuse>=4,<5
+openinference-instrumentation-openai-agents>=1.6,<2
+python-dotenv>=1.0,<2

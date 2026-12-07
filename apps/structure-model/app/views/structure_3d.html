@@ -1,0 +1,317 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Structure model</title>
+<style>
+  :root { --ink: #0f172a; --muted: #64748b; --faint: #94a3b8; --glass: rgba(255,255,255,.72); --edge: rgba(255,255,255,.95);
+          --shadow: 0 8px 32px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.05); --accent: #2563eb; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 12.5px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+               color: var(--ink); background: #f8fafc; -webkit-font-smoothing: antialiased; }
+  #app { position: relative; height: 100%; overflow: hidden; }
+  #canvas { position: absolute; inset: 0; }
+  #canvas canvas { display: block; width: 100%; height: 100%; }
+  .glass { position: absolute; z-index: 2; background: var(--glass); border: 1px solid var(--edge); border-radius: 14px;
+           box-shadow: var(--shadow); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
+  h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  #side { top: 14px; left: 14px; width: 236px; max-height: calc(100% - 28px); overflow-y: auto; padding: 14px; }
+  #side section + section { margin-top: 16px; }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(15,23,42,.05); }
+  .seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 4px 8px; cursor: pointer;
+                font: inherit; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+  label.row { display: flex; align-items: center; gap: 8px; padding: 3px 2px; cursor: pointer; white-space: nowrap; }
+  label.row input { margin: 0; accent-color: var(--accent); }
+  label.row .n { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .legend .item { display: flex; align-items: center; gap: 8px; padding: 2px; cursor: pointer; border-radius: 6px; }
+  .legend .item:hover { background: rgba(255,255,255,.8); }
+  .legend .item.off { opacity: .35; }
+  .legend .item span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sw { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+  #levels .lv { display: flex; justify-content: space-between; padding: 1px 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #tools { top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
+  #tools button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit; color: var(--muted); }
+  #tools button:hover { color: var(--ink); background: rgba(255,255,255,.7); }
+  #info { top: 14px; right: 14px; width: 270px; padding: 14px 16px; display: none; }
+  #info.on { display: block; }
+  #info .title { font-weight: 600; font-size: 13.5px; margin-bottom: 2px; }
+  #info .sub { color: var(--muted); margin-bottom: 10px; }
+  #info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+  #info dt { color: var(--muted); }
+  #info dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  #info .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; cursor: pointer; color: var(--faint); font-size: 16px; }
+  #stats { bottom: 14px; right: 14px; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) {
+    #side { width: 186px; padding: 10px; font-size: 12px; }
+    #side section + section { margin-top: 10px; }
+    #levels { display: none; }
+    #levelsTitle { display: none; }
+    #info { width: 220px; }
+  }
+  #error { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: #b91c1c; padding: 24px; text-align: center; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="canvas"></div>
+  <div id="side" class="glass">
+    <section><h2>Colour by</h2>
+      <div class="seg" id="colourBy"><button data-v="material" class="on">Material</button><button data-v="type">Type</button></div>
+    </section>
+    <section><h2>Show</h2><div id="cats"></div></section>
+    <section><h2 id="legendTitle">Materials</h2><div class="legend" id="legend"></div></section>
+    <section><h2 id="levelsTitle">Levels</h2><div id="levels"></div></section>
+  </div>
+  <div id="tools" class="glass">
+    <button data-cam="iso">3D</button><button data-cam="top">Top</button><button data-cam="front">Front</button><button data-cam="side">Side</button>
+  </div>
+  <div id="info" class="glass"><button class="close" id="closeInfo">×</button><div id="infoBody"></div></div>
+  <div id="stats" class="glass"></div>
+  <div id="error"></div>
+</div>
+<script type="application/json" id="model-data">__DATA__</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const DATA = JSON.parse(document.getElementById("model-data").textContent);
+const byId = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+// ---------- colours ----------
+const MATERIAL_COLOURS = {
+  "C20/25": "#d6d3cb", "C30/37": "#b9c0c9", "C35/45": "#a3adb9", "C45/55": "#8d99a8",
+  "S235": "#3b82f6", "S275": "#2f6fe0", "S355": "#1d4ed8", "S450": "#1e3a8a", "Calcium silicate CS20": "#e7c38a",
+};
+const TYPE_PALETTE = ["#0ea5e9", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#14b8a6", "#f97316", "#84cc16",
+                      "#ec4899", "#6366f1", "#eab308", "#06b6d4", "#a855f7", "#22c55e", "#f43f5e", "#64748b",
+                      "#0d9488", "#d946ef", "#65a30d"];
+function materialColour(m) {
+  if (MATERIAL_COLOURS[m]) return MATERIAL_COLOURS[m];
+  let h = 0; for (const c of m) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return m.startsWith("S") ? "#2563eb" : `hsl(${h % 360} 12% ${55 + (h % 20)}%)`;
+}
+const typeKey = (e) => `${e.group}:${e.type_index}`;
+const typeOrder = [...new Map(DATA.elements.map((e) => [typeKey(e), e])).values()];
+const typeColour = new Map(typeOrder.map((e, i) => [typeKey(e), TYPE_PALETTE[i % TYPE_PALETTE.length]]));
+
+// ---------- scene (engineering axes: X east, Y north, Z up) ----------
+const host = byId("canvas");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#f8fafc");
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 2000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(-40, -60, 90);
+scene.add(sun);
+
+const box = new THREE.Box3();
+for (const e of DATA.elements) for (const p of e.points) box.expandByPoint(new THREE.Vector3(...p));
+const centre = box.getCenter(new THREE.Vector3());
+const size = box.getSize(new THREE.Vector3());
+const grid = new THREE.GridHelper(Math.ceil(Math.max(size.x, size.y) * 1.6 / 10) * 10, 24, 0xcbd5e1, 0xe2e8f0);
+grid.rotation.x = Math.PI / 2;
+grid.position.set(centre.x, centre.y, box.min.z - 0.01);
+scene.add(grid);
+
+const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.35 });
+const meshes = [];
+
+function frameFrom(e) {
+  // Returns a Matrix4 placing a profile drawn in local XY and extruded along local +Z.
+  const a = new THREE.Vector3(...e.points[0]), b = new THREE.Vector3(...e.points[1]);
+  const z = b.clone().sub(a).normalize();
+  const up = new THREE.Vector3(0, 0, 1);
+  let x;
+  if (Math.abs(z.dot(up)) > 0.999) x = new THREE.Vector3(1, 0, 0);            // column: profile in plan
+  else x = up.clone().cross(z).normalize();                                     // beam: profile height vertical
+  const y = z.clone().cross(x).normalize();
+  return new THREE.Matrix4().makeBasis(x, y, z).setPosition(a);
+}
+
+function barShape(s) {
+  const shape = new THREE.Shape();
+  if (s.shape === "I") {
+    const h = s.h / 2, b = s.b / 2, tw = s.tw / 2, tf = s.tf;
+    // columns: web along X (strong axis about Y); beams: profile height along local Y (vertical)
+    shape.moveTo(-b, -h); shape.lineTo(b, -h); shape.lineTo(b, -h + tf); shape.lineTo(tw, -h + tf);
+    shape.lineTo(tw, h - tf); shape.lineTo(b, h - tf); shape.lineTo(b, h); shape.lineTo(-b, h);
+    shape.lineTo(-b, h - tf); shape.lineTo(-tw, h - tf); shape.lineTo(-tw, -h + tf); shape.lineTo(-b, -h + tf);
+    shape.closePath();
+  } else {
+    shape.moveTo(-s.b / 2, -s.h / 2); shape.lineTo(s.b / 2, -s.h / 2); shape.lineTo(s.b / 2, s.h / 2);
+    shape.lineTo(-s.b / 2, s.h / 2); shape.closePath();
+  }
+  return shape;
+}
+
+function barGeometry(e) {
+  const g = new THREE.ExtrudeGeometry(barShape(e.section), { depth: e.length, bevelEnabled: false });
+  g.applyMatrix4(frameFrom(e));
+  return g;
+}
+
+function panelGeometry(e) {
+  const pts = e.points.map((p) => new THREE.Vector3(...p));
+  const n = new THREE.Vector3(...e.normal).normalize();
+  const u = pts[1].clone().sub(pts[0]).normalize();
+  const v = n.clone().cross(u).normalize();
+  const shape = new THREE.Shape(pts.map((p) => { const d = p.clone().sub(pts[0]); return new THREE.Vector2(d.dot(u), d.dot(v)); }));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: e.thickness, bevelEnabled: false });
+  const origin = pts[0].clone().addScaledVector(n, -e.thickness / 2);
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(u, v, n).setPosition(origin));
+  return g;
+}
+
+for (const e of DATA.elements) {
+  const geometry = e.group === "bar" ? barGeometry(e) : panelGeometry(e);
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: e.section?.shape === "I" ? 0.25 : 0,
+                                                    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.e = e;
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 20), edgeMaterial));
+  scene.add(mesh);
+  meshes.push(mesh);
+}
+
+// ---------- state ----------
+const CATEGORIES = [["column", "Columns"], ["beam", "Beams"], ["wall", "Walls"], ["floor", "Floors"]];
+const state = { colourBy: "material", cats: new Set(CATEGORIES.map((c) => c[0])), hidden: new Set(), selected: null };
+const legendKey = (e) => (state.colourBy === "material" ? e.material : typeKey(e));
+
+function applyState() {
+  let shown = 0, volume = 0;
+  for (const m of meshes) {
+    const e = m.userData.e;
+    m.visible = state.cats.has(e.category) && !state.hidden.has(legendKey(e));
+    const colour = state.colourBy === "material" ? materialColour(e.material) : typeColour.get(typeKey(e));
+    m.material.color.set(colour);
+    m.material.emissive.set(m === state.selected ? 0x2563eb : 0x000000);
+    m.material.emissiveIntensity = m === state.selected ? 0.45 : 0;
+    if (m.visible) { shown += 1; volume += e.volume; }
+  }
+  byId("stats").textContent = `${shown} of ${meshes.length} elements · ${volume.toFixed(1)} m³`;
+}
+
+function buildLegend() {
+  const legend = byId("legend");
+  legend.replaceChildren();
+  byId("legendTitle").textContent = state.colourBy === "material" ? "Materials" : "Types";
+  const entries = state.colourBy === "material"
+    ? [...new Set(DATA.elements.map((e) => e.material))].sort().map((m) => [m, m, materialColour(m)])
+    : typeOrder.map((e) => [typeKey(e), e.type, typeColour.get(typeKey(e))]);
+  for (const [key, label, colour] of entries) {
+    const item = el("div", "item" + (state.hidden.has(key) ? " off" : ""));
+    const sw = el("span", "sw"); sw.style.background = colour;
+    item.append(sw, el("span", null, label));
+    item.title = label + " (click to show or hide)";
+    item.onclick = () => { state.hidden.has(key) ? state.hidden.delete(key) : state.hidden.add(key); buildLegend(); applyState(); };
+    legend.append(item);
+  }
+}
+
+const cats = byId("cats");
+for (const [key, label] of CATEGORIES) {
+  const count = DATA.elements.filter((e) => e.category === key).length;
+  const row = el("label", "row");
+  const box = el("input"); box.type = "checkbox"; box.checked = true;
+  box.onchange = () => { box.checked ? state.cats.add(key) : state.cats.delete(key); applyState(); };
+  row.append(box, el("span", null, label), el("span", "n", String(count)));
+  cats.append(row);
+}
+for (const lv of DATA.levels) {
+  const row = el("div", "lv"); row.append(el("span", null, lv.name), el("span", null, `${lv.elevation >= 0 ? "+" : ""}${lv.elevation.toFixed(2)} m`));
+  byId("levels").append(row);
+}
+byId("colourBy").onclick = (ev) => {
+  const v = ev.target.dataset.v; if (!v) return;
+  state.colourBy = v; state.hidden.clear();
+  for (const b of byId("colourBy").children) b.classList.toggle("on", b.dataset.v === v);
+  buildLegend(); applyState();
+};
+
+// ---------- picking ----------
+const fmt = (v, d = 2) => Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+function showInfo(e) {
+  const body = byId("infoBody");
+  body.replaceChildren(el("div", "title", e.type), el("div", "sub", `${e.category} · ${e.id}`));
+  const dl = el("dl");
+  const rows = [["Material", e.material], ["Levels", e.base_level === e.top_level ? e.base_level : `${e.base_level} – ${e.top_level}`]];
+  if (e.group === "bar") {
+    rows.push(["Section", e.section.shape === "I" ? e.section.profile : `${Math.round(e.section.b * 1000)} × ${Math.round(e.section.h * 1000)} mm`],
+              ["Length", `${fmt(e.length)} m`], ["Area", `${fmt(e.section.area * 1e4, 1)} cm²`]);
+  } else {
+    rows.push(["Construction", e.kind], ["Thickness", `${Math.round(e.thickness * 1000)} mm`], ["Area", `${fmt(e.area)} m²`]);
+  }
+  rows.push(["Volume", `${fmt(e.volume, 3)} m³`]);
+  for (const [k, v] of rows) dl.append(el("dt", null, k), el("dd", null, v));
+  body.append(dl);
+  byId("info").classList.add("on");
+}
+const raycaster = new THREE.Raycaster();
+let down = null;
+renderer.domElement.addEventListener("pointerdown", (ev) => { down = [ev.clientX, ev.clientY]; });
+renderer.domElement.addEventListener("pointerup", (ev) => {
+  if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 4) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = raycaster.intersectObjects(meshes.filter((m) => m.visible), false)[0];
+  state.selected = hit ? hit.object : null;
+  hit ? showInfo(hit.object.userData.e) : byId("info").classList.remove("on");
+  applyState();
+});
+byId("closeInfo").onclick = () => { state.selected = null; byId("info").classList.remove("on"); applyState(); };
+
+// ---------- camera ----------
+const sphere = box.getBoundingSphere(new THREE.Sphere());
+let lastView = "iso";
+function setCamera(kind) {
+  // Distance that fits the bounding sphere in the narrower of the vertical and horizontal field of view.
+  lastView = kind;
+  const dirs = { iso: [-0.9, -1.25, 0.85], top: [0, -0.0001, 1], front: [0, -1, 0.08], side: [1, 0, 0.08] };
+  const d = new THREE.Vector3(...dirs[kind]).normalize();
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+  const distance = sphere.radius / Math.sin(Math.min(vfov, hfov) / 2) * 0.9;
+  camera.position.copy(sphere.center).addScaledVector(d, distance);
+  controls.target.copy(sphere.center);
+  controls.update();
+}
+byId("tools").onclick = (ev) => { if (ev.target.dataset.cam) setCamera(ev.target.dataset.cam); };
+
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+}
+let fitted = false;
+new ResizeObserver(() => { resize(); if (!fitted) setCamera(lastView); }).observe(host);
+renderer.domElement.addEventListener("pointerdown", () => { fitted = true; });
+controls.addEventListener("start", () => { fitted = true; });
+resize();
+setCamera("iso");
+buildLegend();
+applyState();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+<script>
+  window.addEventListener("error", (ev) => {
+    const box = document.getElementById("error");
+    box.style.display = "flex";
+    box.textContent = "The 3D view could not load: " + (ev.message || "script error") + ". Check the network access to cdn.jsdelivr.net.";
+  });
+</script>
+</body>
+</html>
