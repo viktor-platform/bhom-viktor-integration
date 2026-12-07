@@ -24,6 +24,24 @@ templates/   starting points for new apps
 archive/     deprecated work, kept for reference
 ```
 
+## Quick install (Windows gateways)
+
+Installs the three gateways from the latest [release](../../releases) into `C:\Services`. Needs Windows x64,
+BHoM in `C:\ProgramData\BHoM` ([`install-bhom.ps1`](gateways/scripts/install-bhom.ps1)), Revit for the Revit gateway,
+and the VIKTOR Generic Worker.
+
+In an **Administrator PowerShell**:
+
+```powershell
+winget install GitHub.cli; gh auth login      # once
+gh api repos/viktor-platform/bhom-viktor-integration/contents/gateways/scripts/install-release.ps1 -H "Accept: application/vnd.github.raw" | Set-Content -Encoding utf8 install-release.ps1
+.\install-release.ps1                          # downloads, verifies SHA-256, unzips, runs diagnose
+```
+
+Then merge the `executables:` block of `C:\Services\worker-config.example.yaml` into the Generic Worker's
+`config.yaml` and restart the worker in VIKTOR Desktop. Options: `-Version 1.0.0`, `-Gateway Lca` (or `Revit`,
+`MaterialLookup`), `-ZipDirectory <folder>` for zips you downloaded by hand.
+
 ## Gateways
 
 [`gateways/`](gateways/README.md) holds one C# solution with three exes. Each reads a JSON request and writes JSON
