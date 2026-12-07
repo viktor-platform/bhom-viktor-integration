@@ -9,7 +9,7 @@ param(
     [string]$Repository = "viktor-platform/bhom-viktor-integration"
 )
 
-# Installs the gateways from a GitHub release: download, verify SHA-256, unzip into C:\Services\<Gateway>,
+# Installs the gateways from a GitHub release: download (no login needed, the repo is public), verify SHA-256, unzip into C:\Services\<Gateway>,
 # run `diagnose`, and save the worker config next to them. Run from an Administrator PowerShell session.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -27,15 +27,18 @@ if (-not (Test-Path "C:\ProgramData\BHoM")) {
     Write-Warning "BHoM not found in C:\ProgramData\BHoM. Install it first: gateways\scripts\install-bhom.ps1"
 }
 
+$ProgressPreference = "SilentlyContinue"
 if ([string]::IsNullOrWhiteSpace($ZipDirectory)) {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-        throw "GitHub CLI (gh) not found. Install it (winget install GitHub.cli), run 'gh auth login', or pass -ZipDirectory."
-    }
     $ZipDirectory = Join-Path ([System.IO.Path]::GetTempPath()) "bhom-gateways-$Version"
     New-Item -ItemType Directory -Force -Path $ZipDirectory | Out-Null
     Write-Host "Downloading release $Tag from $Repository"
-    gh release download $Tag --repo $Repository --dir $ZipDirectory --clobber --pattern "*-win-x64.zip*"
-    if ($LASTEXITCODE -ne 0) { throw "Download failed. Run 'gh auth login' and check the release exists." }
+    foreach ($Key in $Gateway) {
+        $File = "BHoM${Key}Gateway-$Version-win-x64.zip"
+        foreach ($Asset in @($File, "$File.sha256")) {
+            Invoke-WebRequest -UseBasicParsing "https://github.com/$Repository/releases/download/$Tag/$Asset" `
+                -OutFile (Join-Path $ZipDirectory $Asset)
+        }
+    }
 }
 $ZipDirectory = (Resolve-Path $ZipDirectory).Path
 New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
@@ -77,9 +80,9 @@ $RepoConfig = Join-Path $PSScriptRoot "..\worker\config.example.yaml"
 if (Test-Path $RepoConfig) {
     Copy-Item $RepoConfig $ConfigOut -Force
 }
-elseif (Get-Command gh -ErrorAction SilentlyContinue) {
-    gh api "repos/$Repository/contents/gateways/worker/config.example.yaml?ref=$Tag" -H "Accept: application/vnd.github.raw" |
-        Set-Content -Encoding utf8 $ConfigOut
+else {
+    Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/$Repository/$Tag/gateways/worker/config.example.yaml" `
+        -OutFile $ConfigOut
 }
 
 Write-Host ""

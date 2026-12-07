@@ -33,9 +33,8 @@ and the VIKTOR Generic Worker.
 In an **Administrator PowerShell**:
 
 ```powershell
-winget install GitHub.cli; gh auth login      # once
-gh api repos/viktor-platform/bhom-viktor-integration/contents/gateways/scripts/install-release.ps1 -H "Accept: application/vnd.github.raw" | Set-Content -Encoding utf8 install-release.ps1
-.\install-release.ps1                          # downloads, verifies SHA-256, unzips, runs diagnose
+irm https://raw.githubusercontent.com/viktor-platform/bhom-viktor-integration/main/gateways/scripts/install-release.ps1 -OutFile install-release.ps1
+.\install-release.ps1      # downloads the release, verifies SHA-256, unzips to C:\Services, runs diagnose
 ```
 
 Then merge the `executables:` block of `C:\Services\worker-config.example.yaml` into the Generic Worker's
